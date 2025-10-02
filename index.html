@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>校園修繕系統</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f4f4f9;
+            color: #333;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* 導航列樣式 */
+        #main-nav {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            padding: 10px 0 15px;
+            background-color: #ffffff;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .nav-button {
+            padding: 10px 20px;
+            border: 1px solid #0056b3;
+            background-color: white;
+            color: #0056b3;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.2s;
+            font-size: 1em;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .nav-button:hover, .nav-button.active {
+            background-color: #0056b3;
+            color: white;
+            box-shadow: 0 4px 6px rgba(0, 86, 179, 0.2);
+        }
+
+        /* 主容器和視圖樣式 */
+        main {
+            padding: 20px;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .view {
+            display: none;
+            background-color: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .view.active {
+            display: block;
+        }
+
+        /* 表單樣式 */
+        form label {
+            display: block;
+            margin-top: 10px;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        form input[type="text"],
+        form textarea,
+        form select {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-sizing: border-box;
+            transition: border-color 0.2s;
+        }
+
+        form input[type="text"]:focus,
+        form textarea:focus,
+            form select:focus {
+            border-color: #0056b3;
+            outline: none;
+        }
+
+        .btn-primary {
+            background-color: #007bff;
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+            font-weight: 600;
+        }
+
+        .btn-primary:hover {
+            background-color: #0056b3;
+            transform: translateY(-1px);
+        }
+        
+        /* 請求列表樣式 */
+        .request-item {
+            background-color: #f8f9fa;
+            border: 1px solid #eee;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.2s;
+        }
+
+        .request-item:hover {
+            background-color: #f1f1f1;
+        }
+
+        .request-info {
+            flex-grow: 1;
+            margin-right: 20px;
+        }
+
+        .request-info p {
+            margin: 5px 0;
+            font-size: 0.9em;
+        }
+
+        .request-info .fault-type {
+            font-weight: 600;
+            color: #0056b3;
+        }
+
+        .request-actions select {
+            padding: 8px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            margin-right: 5px;
+        }
+        
+        .delete-btn {
+            background-color: #dc3545;
+            color: white;
+            padding: 8px 12px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .delete-btn:hover {
+            background-color: #c82333;
+        }
+        
+        /* 狀態標籤 */
+        .status-tag {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 5px;
+            font-size: 0.8em;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+
+        .status-new { background-color: #ffc107; color: #333; }
+        .status-in_progress { background-color: #17a2b8; color: white; }
+        .status-completed { background-color: #28a745; color: white; }
+
+        /* 配置視圖樣式 */
+        #config-view ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        #config-view li {
+            background-color: #e9ecef;
+            padding: 10px;
+            margin-bottom: 8px;
+            border-radius: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* 模態視窗樣式 (取代 alert/confirm) */
+        #message-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            display: none; /* 預設隱藏 */
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        #modal-content {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            max-width: 400px;
+            text-align: center;
+        }
+
+        #modal-message {
+            margin-bottom: 20px;
+            font-size: 1.1em;
+            font-weight: 600;
+        }
+
+        #modal-ok-btn {
+            background-color: #007bff;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        
+        #user-id-display {
+            font-size: 0.8rem;
+            color: #555;
+            margin-top: 10px;
+            padding: 5px;
+            border-top: 1px solid #eee;
+            text-align: center;
+            word-break: break-all;
+        }
+
+        /* 載入指示器 */
+        #loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(255, 255, 255, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1001;
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #0056b3;
+        }
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            border-left-color: #0056b3;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div id="loading-overlay">
+        <div class="spinner"></div>
+        正在初始化系統...
+    </div>
+    
+    <header>
+        <h1 class="text-3xl font-bold py-4">校園修繕管理系統</h1>
+        <nav id="main-nav">
+            <button class="nav-button active" data-view="request-list-view">修繕列表</button>
+            <button class="nav-button" data-view="new-request-view">提交修繕</button>
+            <button class="nav-button" data-view="config-view">設定管理</button>
+        </nav>
+    </header>
+
+    <main>
+        <!-- 修繕列表視圖 -->
+        <section id="request-list-view" class="view active">
+            <h2 class="text-2xl font-semibold mb-4 text-center text-blue-800">所有修繕請求</h2>
+            
+            <!-- 新增：狀態篩選器 -->
+            <div class="mb-4 flex justify-end items-center">
+                <label for="statusFilter" class="mr-2 font-medium">篩選狀態:</label>
+                <select id="statusFilter" class="p-2 border rounded-lg shadow-sm">
+                    <option value="all">全部請求</option>
+                    <option value="new">新請求</option>
+                    <option value="in_progress">處理中</option>
+                    <option value="completed">已完成</option>
+                </select>
+            </div>
+            
+            <div id="requests-container" class="space-y-3">
+                <!-- 請求項目將在這裡渲染 -->
+            </div>
+            <div id="requests-empty" class="text-center p-5 text-gray-500 hidden">
+                目前沒有任何修繕請求。
+            </div>
+        </section>
+
+        <!-- 提交修繕視圖 -->
+        <section id="new-request-view" class="view">
+            <h2 class="text-2xl font-semibold mb-4 text-center text-blue-800">提交新的修繕請求</h2>
+            <form id="new-request-form">
+                <label for="reporterName">報告人姓名/工號：</label>
+                <input type="text" id="reporterName" name="reporterName" required>
+
+                <label for="location">發生地點：</label>
+                <select id="location" name="location" required>
+                    <!-- 地點選項將通過 JS 填充 -->
+                </select>
+
+                <label for="faultType">故障類別：</label>
+                <select id="faultType" name="faultType" required>
+                    <!-- 故障類別選項將通過 JS 填充 -->
+                </select>
+
+                <label for="description">問題描述：</label>
+                <textarea id="description" name="description" rows="5" required></textarea>
+
+                <button type="submit" class="btn-primary w-full mt-4">提交請求</button>
+            </form>
+        </section>
+        
+        <!-- 設定管理視圖 -->
+        <section id="config-view" class="view">
+            <h2 class="text-2xl font-semibold mb-4 text-center text-blue-800">系統設定管理</h2>
+
+            <!-- 地點設定 -->
+            <div class="mb-8">
+                <h3 class="text-xl font-semibold mb-3 text-blue-700">地點清單</h3>
+                <form id="location-config-form" class="flex gap-2 mb-4">
+                    <input type="text" id="new-location-name" placeholder="輸入新地點名稱" class="flex-grow" required>
+                    <button type="submit" class="btn-primary">新增地點</button>
+                </form>
+                <ul id="location-list">
+                    <!-- 地點項目將在這裡渲染 -->
+                </ul>
+            </div>
+
+            <!-- 故障類別設定 -->
+            <div>
+                <h3 class="text-xl font-semibold mb-3 text-blue-700">故障類別清單</h3>
+                <form id="fault-type-config-form" class="flex gap-2 mb-4">
+                    <input type="text" id="new-fault-type-name" placeholder="輸入新故障類別名稱" class="flex-grow" required>
+                    <button type="submit" class="btn-primary">新增類別</button>
+                </form>
+                <ul id="fault-type-list">
+                    <!-- 故障類別項目將在這裡渲染 -->
+                </ul>
+            </div>
+        </section>
+    </main>
+    
+    <div id="user-id-display"></div>
+
+    <!-- 模態視窗結構 (取代 alert) -->
+    <div id="message-modal">
+        <div id="modal-content">
+            <p id="modal-message"></p>
+            <button id="modal-ok-btn">確定</button>
+        </div>
+    </div>
+
+    <script type="module">
+        // Firebase 導入
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged, setPersistence, browserSessionPersistence, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot, collection, addDoc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        
+        // 啟用 Firebase 調試日誌
+        setLogLevel('debug');
+
+        // 全域變數
+        let app;
+        let db;
+        let auth;
+        let userId = null;
+        let isAuthReady = false;
+        let signedIn = false; // 追蹤是否成功認證
+        let currentFilterStatus = 'all'; // 新增：篩選狀態
+
+        // 預期來自 Canvas 環境的變數 (保留 __app_id 和 __initial_auth_token 供環境使用)
+        // 依照使用者要求，將 appId 固定為 'MyCampusRepairSystem2'。
+        const appId = 'MyCampusRepairSystem2';
+        
+        // 使用者提供的 Firebase 設定 (已替換 __firebase_config)
+        const firebaseConfig = {
+            apiKey: "AIzaSyAWL8SuYwqWBoOtx7j15Ba8YKSn441nQys",
+            authDomain: "mycampusrepairsystem2.firebaseapp.com",
+            projectId: "mycampusrepairsystem2",
+            storageBucket: "mycampusrepairsystem2.firebasestorage.app",
+            messagingSenderId: "207924591577",
+            appId: "1:207924591577:web:aa98715fa48ce82dbdf7c8",
+            measurementId: "G-W4C727QKP2"
+        };
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        // Firestore 集合/文件路徑
+        const REQUESTS_COLLECTION_PATH = `artifacts/${appId}/public/data/repair_requests`;
+        const CONFIG_DOC_PATH = `artifacts/${appId}/public/data/app_config/config`;
+        
+        // 應用程式狀態 (通過 onSnapshot 實時更新)
+        let requestsState = [];
+        let locationConfig = [];
+        let faultTypeConfig = [];
+
+        // DOM 元素引用
+        const views = document.querySelectorAll('.view');
+        const navButtons = document.querySelectorAll('.nav-button');
+        const form = document.getElementById('new-request-form');
+        const locationConfigForm = document.getElementById('location-config-form');
+        const faultTypeConfigForm = document.getElementById('fault-type-config-form');
+        const requestsContainer = document.getElementById('requests-container');
+        const requestsEmpty = document.getElementById('requests-empty');
+        const locationSelect = document.getElementById('location');
+        const faultTypeSelect = document.getElementById('faultType');
+        const locationList = document.getElementById('location-list');
+        const faultTypeList = document.getElementById('fault-type-list');
+        const loadingOverlay = document.getElementById('loading-overlay');
+        const userIdDisplay = document.getElementById('user-id-display');
+        // 新增：篩選器引用
+        const statusFilter = document.getElementById('statusFilter');
+
+        // --- 訊息模態視窗函數 (取代 alert/confirm) ---
+        const modal = document.getElementById('message-modal');
+        const modalMessage = document.getElementById('modal-message');
+        const modalOkBtn = document.getElementById('modal-ok-btn');
+
+        /**
+         * 顯示客製化模態視窗訊息。
+         * @param {string} message 要顯示的訊息。
+         */
+        function showMessage(message) {
+            modalMessage.textContent = message;
+            modal.style.display = 'flex';
+            modalOkBtn.onclick = () => {
+                modal.style.display = 'none';
+            };
+        }
+
+        // --- Firebase 初始化與身份驗證 ---
+
+        /**
+         * 初始化 Firebase 應用程式、身份驗證並監聽身份狀態變化。
+         */
+        async function initializeFirebase() {
+            try {
+                // 檢查 firebaseConfig 是否有效
+                if (firebaseConfig && firebaseConfig.apiKey) { 
+                    app = initializeApp(firebaseConfig);
+                    db = getFirestore(app);
+                    auth = getAuth(app);
+                    
+                    // 設定會話持久性 (推薦用於 Web 應用程式)
+                    await setPersistence(auth, browserSessionPersistence);
+
+                    signedIn = false;
+                    
+                    // Step 1: 嘗試使用自訂令牌登入
+                    if (initialAuthToken) {
+                        try {
+                            console.log("嘗試使用自訂身份驗證令牌登入...");
+                            const userCredential = await signInWithCustomToken(auth, initialAuthToken);
+                            userId = userCredential.user.uid;
+                            signedIn = true;
+                            console.log("Firebase 自訂令牌登入成功，UID:", userId);
+                        } catch (customTokenError) {
+                            // 捕捉自訂令牌失敗，記錄為普通日誌，然後嘗試匿名登入
+                            console.log(`Firebase 自訂令牌登入失敗 (錯誤碼: ${customTokenError.code || '未知'})：${customTokenError.message}。嘗試匿名登入作為後備...`);
+                            // Fall through to Step 2
+                        }
+                    }
+
+                    // Step 2: 如果自訂令牌失敗 (signedIn === false)，則嘗試匿名登入
+                    if (!signedIn) {
+                        try {
+                            console.log("執行匿名登入...");
+                            const userCredential = await signInAnonymously(auth);
+                            userId = userCredential.user.uid;
+                            signedIn = true;
+                            console.log("Firebase 匿名登入成功，UID:", userId);
+                        } catch (anonError) {
+                            // 捕捉匿名登入失敗
+                            console.error(`Firebase 匿名登入失敗 (錯誤碼: ${anonError.code || '未知'})：${anonError.message}。`);
+                            
+                            // 檢查並顯示管理限制警告 (這是最常見的外部配置錯誤)
+                            if (anonError.code === 'auth/admin-restricted-operation' || anonError.code === 'auth/operation-not-allowed') {
+                                // 強化提示：要求使用者檢查並啟用匿名登入
+                                showMessage("🔴 緊急錯誤：匿名登入功能在您的 Firebase 專案中被禁用！請立即前往 Firebase Console > Authentication > Sign-in method 頁面，啟用 (Enable) 匿名登入。否則資料庫操作將持續失敗。");
+                            } else {
+                                showMessage("警告：登入失敗。您可能無法存取或修改資料庫中的資料。");
+                            }
+                            // Fall through to Step 3
+                        }
+                    }
+
+                    // Step 3: Fallback - 如果前兩步都未設置 userId (仍未認證)，則設置隨機 UUID
+                    if (!userId) {
+                        userId = crypto.randomUUID(); 
+                        console.log("所有認證嘗試失敗，使用隨機生成的使用者 ID (訪客模式):", userId);
+                        signedIn = false; // 確保未認證狀態
+                    }
+                    
+                    // 最終狀態設置
+                    userIdDisplay.textContent = `當前使用者 ID: ${userId} (${signedIn ? '已認證' : '未認證/訪客'})`;
+                        
+                    isAuthReady = true;
+                    loadingOverlay.style.display = 'none';
+                    setupDataListeners(); 
+                    
+                    // 為了即時性，保留 onAuthStateChanged 監聽器，以防使用者在未來登入
+                    onAuthStateChanged(auth, (user) => {
+                         // 僅在用戶對象存在且與當前 ID 不同時更新 (避免覆蓋 UUID)
+                         if (user && user.uid !== userId) {
+                             userId = user.uid;
+                             userIdDisplay.textContent = `當前使用者 ID (已更新): ${userId}`;
+                             console.log("AuthStateChanged 偵測到使用者 ID 變化:", userId);
+                         }
+                    });
+
+                } else {
+                    showMessage("錯誤：Firebase 設定未定義或不完整。請檢查配置資訊。");
+                    loadingOverlay.style.display = 'none';
+                }
+            } catch (error) {
+                // 捕捉 Firebase 初始化本身失敗的錯誤
+                console.error("Firebase 初始化失敗 (主程序錯誤):", error);
+                showMessage(`系統初始化失敗：${error.message}`);
+                loadingOverlay.style.display = 'none';
+            }
+        }
+
+        // --- 資料操作與實時監聽 ---
+
+        /**
+         * 設定 Firestore 實時監聽 (Requests & Config)。
+         */
+        function setupDataListeners() {
+            if (!isAuthReady || !db) return;
+
+            // **如果未成功認證，則不設置實時監聽以避免持續的權限錯誤日誌**
+            if (!signedIn) {
+                console.warn("未成功認證。跳過 Firestore 實時監聽設置以避免持續的權限錯誤日誌。");
+                requestsEmpty.classList.remove('hidden');
+                
+                // 更明確的警告，要求使用者檢查外部配置
+                showMessage("🔴 資料庫存取被拒！請務必檢查您的 Firebase Console：\n\n1. 認證 (Authentication)：確保 匿名登入 已啟用。\n2. 資料庫規則 (Firestore Rules)：確保規則允許所有已認證的使用者 (包括匿名使用者) 對公共路徑進行讀寫 (例如：if request.auth != null)。");
+                
+                return; 
+            }
+
+            // 1. 監聽修繕請求
+            onSnapshot(collection(db, REQUESTS_COLLECTION_PATH), (snapshot) => {
+                requestsState = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id }));
+                requestsState.sort((a, b) => new Date(b.dateReported) - new Date(a.dateReported)); // 按最新日期排序
+                renderRequests();
+            }, (error) => {
+                console.error("監聽修繕請求失敗:", error);
+                // 由於前面已經檢查過 signedIn，這裡的錯誤確定是安全規則的問題
+                showMessage(`讀取修繕列表失敗: 權限不足 (${error.message})。請檢查您的 Firestore 安全規則。`);
+            });
+
+            // 2. 監聽設定文件 (地點和故障類型)
+            onSnapshot(doc(db, CONFIG_DOC_PATH), (docSnap) => {
+                const data = docSnap.data();
+                locationConfig = data?.locations || ['行政大樓', '教學樓A', '圖書館']; // 預設值
+                faultTypeConfig = data?.faultTypes || ['水電問題', '設備損壞', '網路故障']; // 預設值
+                renderConfigControls();
+            }, (error) => {
+                console.error("監聽配置失敗:", error);
+                showMessage(`讀取系統設定失敗: 權限不足 (${error.message})。請檢查您的 Firestore 安全規則。`);
+            });
+        }
+
+        /**
+         * 渲染修繕請求列表。
+         */
+        function renderRequests() {
+            requestsContainer.innerHTML = '';
+            
+            // 根據 currentFilterStatus 進行篩選
+            const filteredRequests = requestsState.filter(request => 
+                currentFilterStatus === 'all' || request.status === currentFilterStatus
+            );
+
+            if (filteredRequests.length === 0) {
+                requestsEmpty.classList.remove('hidden');
+                requestsEmpty.textContent = currentFilterStatus === 'all' 
+                    ? '目前沒有任何修繕請求。' 
+                    : `目前沒有狀態為「${statusFilter.options[statusFilter.selectedIndex].text}」的請求。`;
+                return;
+            }
+            requestsEmpty.classList.add('hidden');
+
+            filteredRequests.forEach(request => {
+                const statusClass = `status-${request.status.replace(/_/g, '-')}`;
+                
+                // 截斷描述，避免列表過長
+                const displayDescription = request.description.length > 50 
+                                            ? request.description.substring(0, 50) + '...' 
+                                            : request.description;
+                
+                const item = document.createElement('div');
+                item.className = 'request-item';
+                item.innerHTML = `
+                    <div class="request-info">
+                        <p><strong>報告人:</strong> ${request.reporterName}</p>
+                        <p><strong>地點:</strong> ${request.location}</p>
+                        <p class="fault-type"><strong>類別:</strong> ${request.faultType}</p>
+                        <p><strong>描述:</strong> ${displayDescription}</p>
+                        <p><strong>報告時間:</strong> ${new Date(request.dateReported).toLocaleString()}</p>
+                    </div>
+                    <div class="request-actions flex items-center">
+                        <span class="status-tag ${statusClass}" data-id="${request.id}">
+                            ${
+                                request.status === 'new' ? '新請求' : 
+                                request.status === 'in_progress' ? '處理中' : 
+                                '已完成'
+                            }
+                        </span>
+                        <!-- 狀態更新下拉選單 -->
+                        <select onchange="updateStatus('${request.id}', this.value)" class="ml-3 p-2 border rounded-lg shadow-sm">
+                            <option value="new" ${request.status === 'new' ? 'selected' : ''}>新請求</option>
+                            <option value="in_progress" ${request.status === 'in_progress' ? 'selected' : ''}>處理中</option>
+                            <option value="completed" ${request.status === 'completed' ? 'selected' : ''}>已完成</option>
+                        </select>
+                        <!-- 刪除按鈕 -->
+                        <button onclick="deleteRequest('${request.id}')" class="delete-btn ml-2">刪除</button>
+                    </div>
+                `;
+                requestsContainer.appendChild(item);
+            });
+        }
+        
+        /**
+         * 渲染表單下拉選單和配置列表。
+         */
+        function renderConfigControls() {
+            // 1. 渲染表單下拉選單
+            locationSelect.innerHTML = '<option value="">請選擇地點</option>';
+            faultTypeSelect.innerHTML = '<option value="">請選擇類別</option>';
+
+            locationConfig.forEach(loc => {
+                locationSelect.innerHTML += `<option value="${loc}">${loc}</option>`;
+            });
+
+            faultTypeConfig.forEach(type => {
+                faultTypeSelect.innerHTML += `<option value="${type}">${type}</option>`;
+            });
+
+            // 2. 渲染配置清單 (管理員視圖)
+            renderConfigList(locationList, locationConfig, 'location');
+            renderConfigList(faultTypeList, faultTypeConfig, 'faultType');
+        }
+        
+        /**
+         * 渲染單一配置類型（地點或故障類別）的列表。
+         */
+        function renderConfigList(ulElement, configArray, configType) {
+            ulElement.innerHTML = '';
+            configArray.forEach(item => {
+                const li = document.createElement('li');
+                li.innerHTML = `
+                    <span>${item}</span>
+                    <button onclick="deleteConfigItem('${item}', '${configType}')" class="delete-btn text-sm px-2 py-1">移除</button>
+                `;
+                ulElement.appendChild(li);
+            });
+        }
+
+        /**
+         * 更新修繕請求的狀態。
+         * @param {string} id 請求的文件 ID。
+         * @param {string} newStatus 新的狀態值。
+         */
+        window.updateStatus = async function(id, newStatus) {
+            if (!db) return showMessage("資料庫未準備好。");
+            // 在寫入操作前檢查登入狀態
+            if (!signedIn) return showMessage("更新失敗：您尚未成功登入。請檢查 Firebase 匿名登入是否已啟用。");
+
+            const docRef = doc(db, REQUESTS_COLLECTION_PATH, id);
+            try {
+                await updateDoc(docRef, { status: newStatus });
+                showMessage(`請求 ID ${id} 的狀態已更新為 ${newStatus}`);
+            } catch (e) {
+                console.error("更新狀態失敗:", e);
+                showMessage(`更新狀態失敗: ${e.message}`);
+            }
+        }
+
+        /**
+         * 刪除修繕請求。
+         * @param {string} id 請求的文件 ID。
+         */
+        window.deleteRequest = async function(id) {
+            if (!db) return showMessage("資料庫未準備好。");
+            // 在寫入操作前檢查登入狀態
+            if (!signedIn) return showMessage("刪除失敗：您尚未成功登入。請檢查 Firebase 匿名登入是否已啟用。");
+            
+            // 使用模態視窗進行確認
+            modalMessage.innerHTML = '確定要刪除此修繕請求嗎？';
+            modal.style.display = 'flex';
+            modalOkBtn.textContent = '確認刪除';
+            
+            modalOkBtn.onclick = async () => {
+                modal.style.display = 'none';
+                modalOkBtn.textContent = '確定'; // 重設按鈕文字
+
+                const docRef = doc(db, REQUESTS_COLLECTION_PATH, id);
+                try {
+                    await deleteDoc(docRef);
+                    showMessage(`請求 ID ${id} 已刪除。`);
+                } catch (e) {
+                    console.error("刪除請求失敗:", e);
+                    showMessage(`刪除請求失敗: ${e.message}`);
+                }
+            };
+        }
+
+        /**
+         * 儲存更新後的配置數據到 Firestore。
+         * @param {string[]} newLocations 新的地點清單。
+         * @param {string[]} newFaultTypes 新的故障類別清單。
+         */
+        async function saveConfigToFirestore(newLocations, newFaultTypes) {
+            if (!db || !isAuthReady) return showMessage("資料庫未準備好或未登入。");
+            // 在寫入操作前檢查登入狀態
+            if (!signedIn) return showMessage("設定更新失敗：您尚未成功登入。請檢查 Firebase 匿名登入是否已啟用。");
+
+            try {
+                const docRef = doc(db, CONFIG_DOC_PATH);
+                await setDoc(docRef, { 
+                    locations: newLocations, 
+                    faultTypes: newFaultTypes 
+                });
+                showMessage("配置已成功更新！");
+            } catch (e) {
+                console.error("更新配置失敗:", e);
+                showMessage(`更新配置失敗: ${e.message}`);
+            }
+        }
+
+        /**
+         * 刪除單一配置項目。
+         * @param {string} item 要刪除的項目名稱。
+         * @param {string} configType 配置類型 ('location' 或 'faultType')。
+         */
+        window.deleteConfigItem = async function(item, configType) {
+            // 在寫入操作前檢查登入狀態 (間接通過 saveConfigToFirestore 檢查)
+            if (!signedIn) return showMessage("設定刪除失敗：您尚未成功登入。請檢查 Firebase 匿名登入是否已啟用。");
+
+            let currentArray = configType === 'location' ? locationConfig : faultTypeConfig;
+            
+            const newArray = currentArray.filter(i => i !== item);
+            
+            if (configType === 'location') {
+                await saveConfigToFirestore(newArray, faultTypeConfig);
+            } else {
+                await saveConfigToFirestore(locationConfig, newArray);
+            }
+        }
+
+
+        // --- 事件處理器 ---
+
+        /**
+         * 處理提交新修繕請求的表單。
+         * @param {Event} e 表單提交事件。
+         */
+        const handleSubmit = async (e) => {
+            e.preventDefault();
+            if (!db || !isAuthReady) return showMessage("請等待系統初始化完成。");
+            // 在寫入操作前檢查登入狀態
+            if (!signedIn) return showMessage("提交失敗：您尚未成功登入。請檢查 Firebase 匿名登入是否已啟用。");
+
+
+            const formData = new FormData(form);
+            const reporterName = formData.get('reporterName').trim();
+            const location = formData.get('location').trim();
+            const faultType = formData.get('faultType').trim();
+            const description = formData.get('description').trim();
+
+            if (!reporterName || !location || !faultType || !description) {
+                showMessage('請填寫所有欄位。');
+                return;
+            }
+
+            const newRequest = {
+                reporterName,
+                location,
+                faultType,
+                description,
+                status: 'new', // 預設狀態
+                dateReported: new Date().toISOString(),
+                reportedBy: userId // 記錄提交人的 ID
+            };
+
+            try {
+                // 使用 addDoc 讓 Firestore 自動生成 ID
+                await addDoc(collection(db, REQUESTS_COLLECTION_PATH), newRequest);
+                showMessage('修繕請求已成功送出！');
+                form.reset();
+                switchView('request-list-view');
+            } catch (e) {
+                console.error("提交請求失敗:", e);
+                showMessage(`提交請求失敗: ${e.message}`);
+            }
+        };
+
+        /**
+         * 處理新增地點的表單。
+         * @param {Event} e 表單提交事件。
+         */
+        const handleAddLocation = async (e) => {
+            e.preventDefault();
+            const newLocationInput = document.getElementById('new-location-name');
+            const newLocation = newLocationInput.value.trim();
+
+            if (newLocation && !locationConfig.includes(newLocation)) {
+                const newLocations = [...locationConfig, newLocation];
+                await saveConfigToFirestore(newLocations, faultTypeConfig);
+                newLocationInput.value = '';
+            } else if (locationConfig.includes(newLocation)) {
+                showMessage('該地點已存在。');
+            }
+        };
+
+        /**
+         * 處理新增故障類別的表單。
+         * @param {Event} e 表單提交事件。
+         */
+        const handleAddFaultType = async (e) => {
+            e.preventDefault();
+            const newFaultTypeInput = document.getElementById('new-fault-type-name');
+            const newFaultType = newFaultTypeInput.value.trim();
+
+            if (newFaultType && !faultTypeConfig.includes(newFaultType)) {
+                const newFaultTypes = [...faultTypeConfig, newFaultType];
+                await saveConfigToFirestore(locationConfig, newFaultTypes);
+                newFaultTypeInput.value = '';
+            } else if (faultTypeConfig.includes(newFaultType)) {
+                showMessage('該類別已存在。');
+            }
+        };
+
+        /**
+         * 處理視圖切換邏輯。
+         * @param {string} viewId 要切換到的視圖 ID。
+         */
+        function switchView(viewId) {
+            views.forEach(view => {
+                view.classList.remove('active');
+            });
+            document.getElementById(viewId).classList.add('active');
+            
+            navButtons.forEach(button => {
+                if (button.dataset.view === viewId) {
+                    button.classList.add('active');
+                } else {
+                    button.classList.remove('active');
+                }
+            });
+        }
+
+
+        // --- 初始化 ---
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeFirebase(); // 開始初始化 Firebase 和身份驗證
+            
+            form.addEventListener('submit', handleSubmit);
+            locationConfigForm.addEventListener('submit', handleAddLocation);
+            faultTypeConfigForm.addEventListener('submit', handleAddFaultType);
+
+            // 新增：篩選器事件監聽
+            statusFilter.addEventListener('change', (e) => {
+                currentFilterStatus = e.target.value;
+                renderRequests(); // 重新渲染列表
+            });
+
+            // 設定視圖切換
+            navButtons.forEach(button => {
+                button.addEventListener('click', (e) => switchView(e.target.dataset.view));
+            });
+            
+            switchView('request-list-view'); // 預設從列表開始
+        });
+    </script>
+</body>
+</html>
